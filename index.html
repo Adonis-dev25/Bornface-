@@ -1,1 +1,1677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bornface messenger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 95vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .app-container {
+            background: #1a1a1a;
+            color: white;
+        }
+
+        /* Auth Screens */
+        .auth-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .auth-screen.hidden {
+            display: none;
+        }
+
+        .auth-logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .auth-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .auth-subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e5e5e5;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .form-input:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-input.error {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 12px;
+            margin-top: 5px;
+            text-align: left;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: none;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .phone-input-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .country-select {
+            padding: 15px;
+            border: 2px solid #e5e5e5;
+            border-radius: 15px;
+            background: #f8f9fa;
+            min-width: 80px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .verification-code-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .code-digit {
+            width: 45px;
+            height: 55px;
+            border: 2px solid #e5e5e5;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .code-digit:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Main Chat Interface */
+        .chat-screen {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+        }
+
+        .chat-screen.active {
+            display: flex;
+        }
+
+        .header {
+            padding: 16px 20px;
+            background: white;
+            border-bottom: 1px solid #e5e5e5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .header {
+            background: #2d2d2d;
+            border-bottom-color: #404040;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .user-details h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .user-status {
+            font-size: 12px;
+            color: #10b981;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 8px;
+            border: none;
+            background: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #666;
+            font-size: 18px;
+        }
+
+        .dark-mode .action-btn {
+            color: #ccc;
+        }
+
+        .action-btn:hover {
+            background: #f0f0f0;
+            transform: scale(1.1);
+        }
+
+        .dark-mode .action-btn:hover {
+            background: #404040;
+        }
+
+        .conversations-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .conversation-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .conversation-item:hover {
+            background: #f8f9fa;
+            transform: translateY(-1px);
+        }
+
+        .dark-mode .conversation-item:hover {
+            background: #2d2d2d;
+        }
+
+        .conversation-item.active {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border-left: 3px solid #667eea;
+        }
+
+        .conversation-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .online-indicator {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 12px;
+            height: 12px;
+            background: #10b981;
+            border: 2px solid white;
+            border-radius: 50%;
+        }
+
+        .conversation-info {
+            flex: 1;
+        }
+
+        .conversation-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .conversation-preview {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .conversation-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+
+        .conversation-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .unread-badge {
+            background: #667eea;
+            color: white;
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        /* Messages Area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .messages-container {
+            background: #1a1a1a;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 16px;
+            align-items: flex-start;
+            gap: 8px;
+            opacity: 0;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .message.sent {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #10b981, #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            max-width: 75%;
+            position: relative;
+        }
+
+        .reply-preview {
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 3px solid #667eea;
+            padding: 8px 12px;
+            border-radius: 8px 8px 0 0;
+            font-size: 12px;
+            margin-bottom: -1px;
+        }
+
+        .reply-preview .sender {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 2px;
+        }
+
+        .message-bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .message-bubble:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .message.sent .message-bubble {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.received .message-bubble {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .dark-mode .message.received .message-bubble {
+            background: #2d2d2d;
+            color: white;
+        }
+
+        .message-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .message-reactions {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .reaction {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .reaction:hover {
+            transform: scale(1.1);
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 16px 20px;
+            background: white;
+            border-top: 1px solid #e5e5e5;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .dark-mode .input-area {
+            background: #2d2d2d;
+            border-top-color: #404040;
+        }
+
+        .input-container {
+            flex: 1;
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 12px 45px 12px 16px;
+            border: 1px solid #e5e5e5;
+            border-radius: 25px;
+            background: #f8f9fa;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+            resize: none;
+            font-family: inherit;
+            max-height: 120px;
+        }
+
+        .dark-mode .message-input {
+            background: #404040;
+            border-color: #555;
+            color: white;
+        }
+
+        .message-input::placeholder {
+            color: #999;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .dark-mode .message-input:focus {
+            background: #404040;
+        }
+
+        .emoji-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .emoji-toggle:hover {
+            transform: translateY(-50%) scale(1.2);
+        }
+
+        .send-btn, .mic-btn, .attach-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 16px;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .mic-btn, .attach-btn {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .dark-mode .mic-btn, .dark-mode .attach-btn {
+            background: #404040;
+            color: #ccc;
+        }
+
+        .mic-btn:hover, .attach-btn:hover {
+            transform: scale(1.1);
+            background: #e0e0e0;
+        }
+
+        .dark-mode .mic-btn:hover, .dark-mode .attach-btn:hover {
+            background: #505050;
+        }
+
+        .mic-btn.recording {
+            background: #ef4444;
+            color: white;
+            animation: pulse 1s infinite;
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #667eea;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .typing-dot {
+            width: 4px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .connection-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .connection-status.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .connection-status.disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .connection-status.connecting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            .app-container {
+                max-width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .conversations-list, .messages-container {
+                padding: 16px;
+            }
+            
+            .input-area {
+                padding: 12px 16px;
+            }
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeInUp 0.3s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-in-right {
+            animation: slideInRight 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease;
+            max-width: 300px;
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .notification.info {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status" id="connectionStatus">Connecting...</div>
+    
+    <div class="app-container">
+        <!-- Phone Verification Screen -->
+        <div class="auth-screen" id="phoneScreen">
+            <div class="auth-logo">💬</div>
+            <h1 class="auth-title">Welcome enjoy chatting</h1>
+            <p class="auth-subtitle">Enter your phone number to get started with secure messaging</p>
+            
+            <form id="phoneForm">
+                <div class="form-group">
+                    <div class="phone-input-container">
+                        <select class="country-select" id="countryCode">
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+44">🇬🇧 +44</option>
+                            <option value="+91">🇮🇳 +91</option>
+                            <option value="+86">🇨🇳 +86</option>
+                            <option value="+81">🇯🇵 +81</option>
+                            <option value="+49">🇩🇪 +49</option>
+                            <option value="+260">🇿🇲 +260</option>
+                        </select>
+                        <input type="tel" class="form-input" id="phoneNumber" placeholder="Phone number" required>
+                    </div>
+                    <div class="error-message" id="phoneError"></div>
+                </div>
+                
+                <button type="submit" class="btn-primary" id="phoneSubmit">
+                    <span id="phoneButtonText">Send Verification Code</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Verification Code Screen -->
+        <div class="auth-screen hidden" id="verificationScreen">
+            <div class="auth-logo">🔐</div>
+            <h1 class="auth-title">Verify Your Phone</h1>
+            <p class="auth-subtitle">Enter the 6-digit code sent to <strong id="verificationPhone"></strong></p>
+            
+            <form id="verificationForm">
+                <div class="form-group">
+                    <div class="verification-code-inputs">
+                        <input type="text" class="code-digit" maxlength="1" id="digit1">
+                        <input type="text" class="code-digit" maxlength="1" id="digit2">
+                        <input type="text" class="code-digit" maxlength="1" id="digit3">
+                        <input type="text" class="code-digit" maxlength="1" id="digit4">
+                        <input type="text" class="code-digit" maxlength="1" id="digit5">
+                        <input type="text" class="code-digit" maxlength="1" id="digit6">
+                    </div>
+                    <div class="error-message" id="verificationError"></div>
+                </div>
+                
+                <div class="form-group">
+                    <input type="text" class="form-input" id="userName" placeholder="Your name" required>
+                </div>
+                
+                <button type="submit" class="btn-primary" id="verificationSubmit">
+                    <span id="verificationButtonText">Verify & Continue</span>
+                </button>
+                
+                <button type="button" class="btn-secondary" id="resendCode" style="margin-top: 10px;">
+                    Resend Code
+                </button>
+            </form>
+        </div>
+
+        <!-- Main Chat Screen -->
+        <div class="chat-screen" id="chatScreen">
+            <!-- Header -->
+            <div class="header">
+                <div class="user-info">
+                    <div class="avatar" id="currentUserAvatar">👤</div>
+                    <div class="user-details">
+                        <h3 id="currentUserName">Advanced Messenger</h3>
+                        <div class="user-status">
+                            <div class="status-dot"></div>
+                            <span id="connectionText">Connected</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="action-btn" id="searchBtn">🔍</button>
+                    <button class="action-btn" id="darkModeBtn">🌙</button>
+                    <button class="action-btn" id="settingsBtn">⚙️</button>
+                    <button class="action-btn" id="logoutBtn">🚪</button>
+                </div>
+            </div>
+
+            <!-- Conversations List -->
+            <div class="conversations-list" id="conversationsList">
+                <div style="text-align: center; color: #666; margin-top: 50px;">
+                    <div style="font-size: 48px; margin-bottom: 20px;">💬</div>
+                    <h3>Welcome to Bornface's Messenger!</h3>
+                    <p>Your conversations will appear here</p>
+                </div>
+            </div>
+
+            <!-- Messages Area (hidden initially) -->
+            <div class="messages-container hidden" id="messagesContainer">
+                <!-- Messages will be populated by JavaScript -->
+            </div>
+
+            <!-- Input Area (hidden initially) -->
+            <div class="input-area hidden" id="inputArea">
+                <button class="attach-btn" id="attachBtn">📎</button>
+                <div class="input-container">
+                    <textarea class="message-input" id="messageInput" placeholder="Type a message..." rows="1"></textarea>
+                    <button class="emoji-toggle" id="emojiToggle">😊</button>
+                </div>
+                <button class="send-btn hidden" id="sendBtn">➤</button>
+                <button class="mic-btn" id="micBtn">🎤</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script>
+        class AdvancedMessenger {
+            constructor() {
+                this.apiUrl = 'http://localhost:5000';
+                this.socket = null;
+                this.currentUser = null;
+                this.conversations = [];
+                this.currentConversation = null;
+                this.messages = [];
+                this.authToken = localStorage.getItem('authToken');
+                this.isDarkMode = localStorage.getItem('darkMode') === 'true';
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.setupAuthFlow();
+                this.applyDarkMode();
+                
+                if (this.authToken) {
+                    this.verifyTokenAndConnect();
+                }
+            }
+
+            setupEventListeners() {
+                // Phone verification
+                document.getElementById('phoneForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.sendVerificationCode();
+                });
+
+                // Verification code
+                document.getElementById('verificationForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.verifyPhone();
+                });
+
+                document.getElementById('resendCode').addEventListener('click', () => {
+                    this.sendVerificationCode();
+                });
+
+                // Code input navigation
+                const codeInputs = document.querySelectorAll('.code-digit');
+                codeInputs.forEach((input, index) => {
+                    input.addEventListener('input', (e) => {
+                        if (e.target.value.length === 1 && index < codeInputs.length - 1) {
+                            codeInputs[index + 1].focus();
+                        }
+                    });
+                    
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Backspace' && e.target.value === '' && index > 0) {
+                            codeInputs[index - 1].focus();
+                        }
+                    });
+                });
+
+                // Chat functionality
+                document.getElementById('messageInput').addEventListener('input', () => {
+                    this.handleTyping();
+                    this.toggleSendButton();
+                    this.autoResize();
+                });
+
+                document.getElementById('messageInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+
+                document.getElementById('sendBtn').addEventListener('click', () => {
+                    this.sendMessage();
+                });
+
+                document.getElementById('micBtn').addEventListener('click', () => {
+                    this.toggleRecording();
+                });
+
+                document.getElementById('attachBtn').addEventListener('click', () => {
+                    this.openFileSelector();
+                });
+
+                document.getElementById('darkModeBtn').addEventListener('click', () => {
+                    this.toggleDarkMode();
+                });
+
+                document.getElementById('logoutBtn').addEventListener('click', () => {
+                    this.logout();
+                });
+            }
+
+            setupAuthFlow() {
+                const phoneInputs = document.querySelectorAll('.code-digit');
+                phoneInputs.forEach(input => {
+                    input.addEventListener('input', () => {
+                        const allFilled = Array.from(phoneInputs).every(inp => inp.value.length === 1);
+                        if (allFilled) {
+                            document.getElementById('verificationSubmit').focus();
+                        }
+                    });
+                });
+            }
+
+            async sendVerificationCode() {
+                const phoneNumber = document.getElementById('phoneNumber').value;
+                const countryCode = document.getElementById('countryCode').value;
+                const fullPhone = countryCode + phoneNumber.replace(/\D/g, '');
+
+                if (!phoneNumber.trim()) {
+                    this.showError('phoneError', 'Please enter your phone number');
+                    return;
+                }
+
+                this.setLoading('phoneSubmit', 'phoneButtonText', true);
+
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/send-verification`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            phone_number: fullPhone
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        this.showNotification('Verification code sent!', 'success');
+                        document.getElementById('verificationPhone').textContent = fullPhone;
+                        this.showScreen('verificationScreen');
+                        document.getElementById('digit1').focus();
+                        
+                        // Store phone for verification
+                        this.pendingPhone = fullPhone;
+                    } else {
+                        this.showError('phoneError', data.error || 'Failed to send verification code');
+                    }
+                } catch (error) {
+                    console.error('Error sending verification:', error);
+                    this.showError('phoneError', 'Network error. Please try again.');
+                }
+
+                this.setLoading('phoneSubmit', 'phoneButtonText', false);
+            }
+
+            async verifyPhone() {
+                const digits = [];
+                for (let i = 1; i <= 6; i++) {
+                    digits.push(document.getElementById(`digit${i}`).value);
+                }
+                const code = digits.join('');
+                const name = document.getElementById('userName').value;
+
+                if (code.length !== 6) {
+                    this.showError('verificationError', 'Please enter the complete 6-digit code');
+                    return;
+                }
+
+                if (!name.trim()) {
+                    this.showError('verificationError', 'Please enter your name');
+                    return;
+                }
+
+                this.setLoading('verificationSubmit', 'verificationButtonText', true);
+
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/verify-phone`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            phone_number: this.pendingPhone,
+                            code: code,
+                            name: name
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        this.authToken = data.token;
+                        this.currentUser = data.user;
+                        localStorage.setItem('authToken', this.authToken);
+                        localStorage.setItem('currentUser', JSON.stringify(this.currentUser));
+                        
+                        this.showNotification('Welcome to Advanced Messenger!', 'success');
+                        this.showScreen('chatScreen');
+                        this.connectSocket();
+                        this.loadConversations();
+                        
+                        // Update UI with user info
+                        document.getElementById('currentUserName').textContent = name;
+                        document.getElementById('currentUserAvatar').textContent = name[0].toUpperCase();
+                        
+                    } else {
+                        this.showError('verificationError', data.error || 'Invalid verification code');
+                    }
+                } catch (error) {
+                    console.error('Error verifying phone:', error);
+                    this.showError('verificationError', 'Network error. Please try again.');
+                }
+
+                this.setLoading('verificationSubmit', 'verificationButtonText', false);
+            }
+
+            async verifyTokenAndConnect() {
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/profile`, {
+                        headers: {
+                            'Authorization': `Bearer ${this.authToken}`
+                        }
+                    });
+
+                    if (response.ok) {
+                        const userData = await response.json();
+                        this.currentUser = userData;
+                        localStorage.setItem('currentUser', JSON.stringify(userData));
+                        
+                        this.showScreen('chatScreen');
+                        this.connectSocket();
+                        this.loadConversations();
+                        
+                        // Update UI
+                        document.getElementById('currentUserName').textContent = userData.name;
+                        document.getElementById('currentUserAvatar').textContent = userData.name[0].toUpperCase();
+                    } else {
+                        // Invalid token
+                        this.logout();
+                    }
+                } catch (error) {
+                    console.error('Error verifying token:', error);
+                    this.logout();
+                }
+            }
+
+            connectSocket() {
+                this.updateConnectionStatus('connecting');
+                
+                this.socket = io(this.apiUrl, {
+                    auth: {
+                        token: this.authToken
+                    }
+                });
+
+                this.socket.on('connect', () => {
+                    console.log('Connected to server');
+                    this.updateConnectionStatus('connected');
+                });
+
+                this.socket.on('disconnect', () => {
+                    console.log('Disconnected from server');
+                    this.updateConnectionStatus('disconnected');
+                });
+
+                this.socket.on('new_message', (message) => {
+                    this.handleNewMessage(message);
+                });
+
+                this.socket.on('reaction_updated', (data) => {
+                    this.handleReactionUpdate(data);
+                });
+
+                this.socket.on('user_typing', (data) => {
+                    this.handleTypingIndicator(data);
+                });
+
+                this.socket.on('messages_read', (data) => {
+                    this.handleReadReceipts(data);
+                });
+            }
+
+            async loadConversations() {
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/conversations`, {
+                        headers: {
+                            'Authorization': `Bearer ${this.authToken}`
+                        }
+                    });
+
+                    if (response.ok) {
+                        this.conversations = await response.json();
+                        this.renderConversations();
+                    } else {
+                        console.error('Failed to load conversations');
+                    }
+                } catch (error) {
+                    console.error('Error loading conversations:', error);
+                }
+            }
+
+            renderConversations() {
+                const container = document.getElementById('conversationsList');
+                
+                if (this.conversations.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; color: #666; margin-top: 50px;">
+                            <div style="font-size: 48px; margin-bottom: 20px;">💬</div>
+                            <h3>No conversations yet</h3>
+                            <p>Start chatting with your friends!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = this.conversations.map(conv => `
+                    <div class="conversation-item" onclick="app.openConversation(${conv.conversation_id})" data-id="${conv.conversation_id}">
+                        <div class="conversation-avatar">
+                            <div class="avatar" style="width: 50px; height: 50px; font-size: 18px;">
+                                ${conv.other_user_name[0].toUpperCase()}
+                            </div>
+                            ${conv.other_user_online ? '<div class="online-indicator"></div>' : ''}
+                        </div>
+                        <div class="conversation-info">
+                            <div class="conversation-name">${conv.other_user_name}</div>
+                            <div class="conversation-preview">
+                                ${conv.last_message_is_mine ? 'You: ' : ''}
+                                ${this.formatMessagePreview(conv.last_message, conv.last_message_type)}
+                            </div>
+                        </div>
+                        <div class="conversation-meta">
+                            <div class="conversation-time">${this.formatTime(conv.last_message_time)}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            async openConversation(conversationId) {
+                this.currentConversation = conversationId;
+                
+                // Update UI
+                document.getElementById('conversationsList').classList.add('hidden');
+                document.getElementById('messagesContainer').classList.remove('hidden');
+                document.getElementById('inputArea').classList.remove('hidden');
+                
+                // Mark active conversation
+                document.querySelectorAll('.conversation-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelector(`[data-id="${conversationId}"]`).classList.add('active');
+                
+                // Join conversation room
+                if (this.socket) {
+                    this.socket.emit('join_conversation', {
+                        conversation_id: conversationId,
+                        user_id: this.currentUser.id
+                    });
+                }
+                
+                // Load messages
+                await this.loadMessages(conversationId);
+            }
+
+            async loadMessages(conversationId, page = 1) {
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/messages/${conversationId}?page=${page}&limit=50`, {
+                        headers: {
+                            'Authorization': `Bearer ${this.authToken}`
+                        }
+                    });
+
+                    if (response.ok) {
+                        this.messages = await response.json();
+                        this.renderMessages();
+                        this.scrollToBottom();
+                        
+                        // Mark messages as read
+                        if (this.socket) {
+                            this.socket.emit('mark_as_read', {
+                                conversation_id: conversationId,
+                                user_id: this.currentUser.id
+                            });
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading messages:', error);
+                }
+            }
+
+            renderMessages() {
+                const container = document.getElementById('messagesContainer');
+                
+                container.innerHTML = this.messages.map(message => `
+                    <div class="message ${message.is_mine ? 'sent' : 'received'} fade-in" data-id="${message.id}">
+                        ${!message.is_mine ? `
+                            <div class="message-avatar">
+                                ${message.sender_name[0].toUpperCase()}
+                            </div>
+                        ` : ''}
+                        <div class="message-content">
+                            ${message.reply_to_message_id ? this.renderReplyPreview(message) : ''}
+                            <div class="message-bubble" onclick="app.toggleMessageActions(${message.id})">
+                                ${this.renderMessageContent(message)}
+                                <div class="message-info">
+                                    <span class="message-time">${this.formatTime(message.created_at)}</span>
+                                    ${message.is_mine ? this.renderMessageStatus(message) : ''}
+                                </div>
+                            </div>
+                            ${this.renderReactions(message)}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            renderMessageContent(message) {
+                switch (message.message_type) {
+                    case 'voice':
+                        return `
+                            <div class="voice-message">
+                                <button class="play-btn" onclick="app.playVoiceMessage(${message.id})">▶️</button>
+                                <div class="waveform"><div class="waveform-progress"></div></div>
+                                <span>0:45</span>
+                            </div>
+                        `;
+                    case 'image':
+                        return `<div class="image-message">
+                            <img src="${message.media_url}" alt="Image" style="max-width: 200px; border-radius: 8px;">
+                        </div>`;
+                    default:
+                        return `<div>${this.escapeHtml(message.content)}</div>`;
+                }
+            }
+
+            renderReactions(message) {
+                if (!message.reactions || message.reactions.length === 0) return '';
+                
+                return `
+                    <div class="message-reactions">
+                        ${message.reactions.map(reaction => `
+                            <span class="reaction" onclick="app.addReaction(${message.id}, '${reaction.emoji}')">
+                                ${reaction.emoji} ${reaction.count}
+                            </span>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            sendMessage() {
+                const input = document.getElementById('messageInput');
+                const content = input.value.trim();
+                
+                if (!content || !this.currentConversation) return;
+                
+                const messageData = {
+                    conversation_id: this.currentConversation,
+                    sender_id: this.currentUser.id,
+                    content: content,
+                    message_type: 'text'
+                };
+                
+                if (this.socket) {
+                    this.socket.emit('send_message', messageData);
+                }
+                
+                input.value = '';
+                this.toggleSendButton();
+                this.autoResize();
+            }
+
+            handleNewMessage(message) {
+                if (message.conversation_id === this.currentConversation) {
+                    this.messages.push(message);
+                    this.renderMessages();
+                    this.scrollToBottom();
+                }
+                
+                // Update conversation list
+                this.loadConversations();
+                
+                // Show notification if not current conversation
+                if (message.conversation_id !== this.currentConversation && message.sender_id !== this.currentUser.id) {
+                    this.showNotification(`New message from ${message.sender_name}`, 'info');
+                }
+            }
+
+            handleTyping() {
+                if (this.socket && this.currentConversation) {
+                    clearTimeout(this.typingTimeout);
+                    
+                    this.socket.emit('typing', {
+                        conversation_id: this.currentConversation,
+                        user_id: this.currentUser.id,
+                        is_typing: true
+                    });
+                    
+                    this.typingTimeout = setTimeout(() => {
+                        this.socket.emit('typing', {
+                            conversation_id: this.currentConversation,
+                            user_id: this.currentUser.id,
+                            is_typing: false
+                        });
+                    }, 2000);
+                }
+            }
+
+            addReaction(messageId, emoji) {
+                if (this.socket) {
+                    this.socket.emit('add_reaction', {
+                        message_id: messageId,
+                        user_id: this.currentUser.id,
+                        emoji: emoji,
+                        conversation_id: this.currentConversation
+                    });
+                }
+            }
+
+            toggleSendButton() {
+                const input = document.getElementById('messageInput');
+                const sendBtn = document.getElementById('sendBtn');
+                const micBtn = document.getElementById('micBtn');
+                
+                if (input.value.trim()) {
+                    sendBtn.classList.remove('hidden');
+                    micBtn.classList.add('hidden');
+                } else {
+                    sendBtn.classList.add('hidden');
+                    micBtn.classList.remove('hidden');
+                }
+            }
+
+            autoResize() {
+                const input = document.getElementById('messageInput');
+                input.style.height = 'auto';
+                input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+            }
+
+            toggleRecording() {
+                // Voice recording functionality
+                const micBtn = document.getElementById('micBtn');
+                
+                if (micBtn.classList.contains('recording')) {
+                    // Stop recording
+                    micBtn.classList.remove('recording');
+                    this.showNotification('Voice message sent!', 'success');
+                } else {
+                    // Start recording
+                    micBtn.classList.add('recording');
+                    this.showNotification('Recording voice message...', 'info');
+                }
+            }
+
+            openFileSelector() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*,video/*,audio/*,.pdf,.doc,.docx';
+                input.multiple = true;
+                
+                input.onchange = async (e) => {
+                    const files = Array.from(e.target.files);
+                    for (const file of files) {
+                        await this.uploadFile(file);
+                    }
+                };
+                
+                input.click();
+            }
+
+            async uploadFile(file) {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/upload`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${this.authToken}`
+                        },
+                        body: formData
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        
+                        // Send file message
+                        const messageData = {
+                            conversation_id: this.currentConversation,
+                            sender_id: this.currentUser.id,
+                            content: file.name,
+                            message_type: this.getFileType(file.type),
+                            media_url: data.file_url
+                        };
+                        
+                        if (this.socket) {
+                            this.socket.emit('send_message', messageData);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error uploading file:', error);
+                    this.showNotification('Failed to upload file', 'error');
+                }
+            }
+
+            getFileType(mimeType) {
+                if (mimeType.startsWith('image/')) return 'image';
+                if (mimeType.startsWith('video/')) return 'video';
+                if (mimeType.startsWith('audio/')) return 'voice';
+                return 'file';
+            }
+
+            toggleDarkMode() {
+                this.isDarkMode = !this.isDarkMode;
+                localStorage.setItem('darkMode', this.isDarkMode.toString());
+                this.applyDarkMode();
+            }
+
+            applyDarkMode() {
+                const body = document.body;
+                const darkModeBtn = document.getElementById('darkModeBtn');
+                
+                if (this.isDarkMode) {
+                    body.classList.add('dark-mode');
+                    darkModeBtn.textContent = '☀️';
+                } else {
+                    body.classList.remove('dark-mode');
+                    darkModeBtn.textContent = '🌙';
+                }
+            }
+
+            logout() {
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('currentUser');
+                
+                if (this.socket) {
+                    this.socket.disconnect();
+                }
+                
+                this.authToken = null;
+                this.currentUser = null;
+                this.conversations = [];
+                this.messages = [];
+                
+                this.showScreen('phoneScreen');
+                this.showNotification('Logged out successfully', 'info');
+            }
+
+            // Utility functions
+            showScreen(screenId) {
+                document.querySelectorAll('.auth-screen, .chat-screen').forEach(screen => {
+                    screen.classList.add('hidden');
+                    screen.classList.remove('active');
+                });
+                
+                const targetScreen = document.getElementById(screenId);
+                targetScreen.classList.remove('hidden');
+                if (targetScreen.classList.contains('chat-screen')) {
+                    targetScreen.classList.add('active');
+                }
+            }
+
+            showError(elementId, message) {
+                const errorElement = document.getElementById(elementId);
+                errorElement.textContent = message;
+                
+                // Clear error after 5 seconds
+                setTimeout(() => {
+                    errorElement.textContent = '';
+                }, 5000);
+            }
+
+            setLoading(buttonId, textId, isLoading) {
+                const button = document.getElementById(buttonId);
+                const text = document.getElementById(textId);
+                
+                if (isLoading) {
+                    button.disabled = true;
+                    text.innerHTML = '<div class="loading-spinner"></div>Loading...';
+                } else {
+                    button.disabled = false;
+                    text.textContent = text.textContent.includes('Verification') ? 'Verify & Continue' : 'Send Verification Code';
+                }
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            updateConnectionStatus(status) {
+                const statusElement = document.getElementById('connectionStatus');
+                const connectionText = document.getElementById('connectionText');
+                
+                statusElement.className = `connection-status ${status}`;
+                
+                switch (status) {
+                    case 'connected':
+                        statusElement.textContent = 'Connected';
+                        if (connectionText) connectionText.textContent = 'Connected';
+                        break;
+                    case 'connecting':
+                        statusElement.textContent = 'Connecting...';
+                        if (connectionText) connectionText.textContent = 'Connecting...';
+                        break;
+                    case 'disconnected':
+                        statusElement.textContent = 'Disconnected';
+                        if (connectionText) connectionText.textContent = 'Disconnected';
+                        break;
+                }
+            }
+
+            formatTime(timestamp) {
+                if (!timestamp) return '';
+                const date = new Date(timestamp);
+                const now = new Date();
+                
+                if (date.toDateString() === now.toDateString()) {
+                    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                } else {
+                    return date.toLocaleDateString();
+                }
+            }
+
+            formatMessagePreview(content, type) {
+                if (!content) return '';
+                
+                switch (type) {
+                    case 'voice':
+                        return '🎤 Voice message';
+                    case 'image':
+                        return '📷 Photo';
+                    case 'video':
+                        return '🎥 Video';
+                    case 'file':
+                        return '📎 File';
+                    default:
+                        return content.length > 50 ? content.substring(0, 50) + '...' : content;
+                }
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            scrollToBottom() {
+                const container = document.getElementById('messagesContainer');
+                setTimeout(() => {
+                    container.scrollTop = container.scrollHeight;
+                }, 100);
+            }
+        }
+
+        // Initialize the app
+        const app = new AdvancedMessenger();
+        
+        // Handle page visibility for connection management
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                // Page is hidden
+                if (app.socket) {
+                    app.socket.disconnect();
+                }
+            } else {
+                // Page is visible
+                if (app.authToken && !app.socket?.connected) {
+                    app.connectSocket();
+                }
+            }
+        });
+
+        // Handle online/offline events
+        window.addEventListener('online', () => {
+            app.updateConnectionStatus('connecting');
+            if (app.authToken) {
+                app.connectSocket();
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            app.updateConnectionStatus('disconnected');
+        });
+    </script>
+</body>
+</html>
 
